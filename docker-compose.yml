@@ -1,0 +1,121 @@
+services:
+  # ============================================================================
+  # EMBEDDING BACKENDS
+  # ============================================================================
+
+  # Python sentence-transformers (cross-platform, recommended)
+  # Usage: docker compose --profile arm64 up embedding-arm64 -d
+  embedding-arm64:
+    build:
+      context: ./embedding-service
+      dockerfile: Dockerfile
+    profiles: ["arm64"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    environment:
+      - MODEL_ID=freelawproject/modernbert-embed-base_finetune_512
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  # TEI for NVIDIA GPU (x86 only)
+  # Usage: docker compose --profile nvidia up tei-nvidia -d
+  tei-nvidia:
+    image: ghcr.io/huggingface/text-embeddings-inference:1.5
+    profiles: ["nvidia"]
+    command: --model-id freelawproject/modernbert-embed-base_finetune_512 --port 8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - hf-cache:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # TEI for x86 CPU
+  # Usage: docker compose --profile cpu up tei-cpu -d
+  tei-cpu:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.5
+    profiles: ["cpu"]
+    command: --model-id freelawproject/modernbert-embed-base_finetune_512 --port 8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - hf-cache:/data
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # ============================================================================
+  # APPLICATION CONTAINERS (for running demo in container)
+  # ============================================================================
+
+  # Bun app with Python backend
+  app-arm64:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["arm64"]
+    depends_on:
+      embedding-arm64:
+        condition: service_healthy
+    environment:
+      - PYTHON_URL=http://embedding-arm64:8080
+    volumes:
+      - ./samples:/app/samples
+      - ./output:/app/output
+
+  # Bun app with TEI NVIDIA
+  app-nvidia:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["nvidia"]
+    depends_on:
+      tei-nvidia:
+        condition: service_healthy
+    environment:
+      - PYTHON_URL=http://tei-nvidia:8080
+    volumes:
+      - ./samples:/app/samples
+      - ./output:/app/output
+
+  # Bun app with TEI CPU
+  app-cpu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["cpu"]
+    depends_on:
+      tei-cpu:
+        condition: service_healthy
+    environment:
+      - PYTHON_URL=http://tei-cpu:8080
+    volumes:
+      - ./samples:/app/samples
+      - ./output:/app/output
+
+volumes:
+  hf-cache:

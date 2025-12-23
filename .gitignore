@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Generated files (created on first run)
+samples/
+output/
+models/
+
+# Bun
+bun.lockb
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local

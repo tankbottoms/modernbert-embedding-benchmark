@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod:*)",
+      "Bash(bun install)",
+      "Bash(bun run:*)",
+      "Bash(docker build:*)",
+      "WebSearch",
+      "Bash(nvidia-smi:*)",
+      "Bash(docker compose:*)",
+      "Bash(tee:*)",
+      "Bash(timeout 300 bun run:*)",
+      "Bash(until curl -sf http://localhost:8080/health)",
+      "Bash(do sleep 2)",
+      "Bash(done)",
+      "Bash(rm:*)",
+      "Bash(ls:*)",
+      "Bash(./scripts/convert.sh:*)",
+      "Bash(find:*)",
+      "Bash(./run-local.sh:*)",
+      "Bash(sudo chown:*)",
+      "Bash(fi)",
+      "Bash(python3:*)"
+    ]
+  }
+}

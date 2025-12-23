@@ -1,0 +1,20 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install dependencies for ONNX conversion
+# Note: optimum-exporters is now a separate package
+RUN pip install --no-cache-dir \
+    optimum \
+    onnx \
+    onnxruntime \
+    onnxscript \
+    transformers \
+    torch \
+    sentencepiece \
+    accelerate
+
+COPY convert-to-onnx.py .
+
+# Output directory will be mounted
+CMD ["python", "convert-to-onnx.py"]
